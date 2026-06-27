@@ -1,52 +1,188 @@
-# BanguBank
+# 🏦 BanguBank
 
-**BanguBank** is a simple banking application built as part of an assignment. The application supports two types of users: **Admin** and **Customer**. It features functionalities such as user registration, login, and basic banking operations like deposits, withdrawals, and transfers. The project uses an MVC structure with support for both file and MySQL database storage.
+A **secure, feature-rich banking application** built as a portfolio project with PHP, MySQL, and Tailwind CSS.
 
-## Table of Contents
+> Originally a student project, now hardened, refactored, and expanded into a production-quality demo.
 
-- [Features](#features)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Usage](#usage)
-- [Folder Structure](#folder-structure)
+---
 
-## Features
+## ✨ Features
 
-- **User Authentication**: Registration and login for both Admin and Customer.
-- **Admin Panel**: Manage users, view all transactions.
-- **Customer Panel**: Perform banking operations like deposits, withdrawals, and transfers.
+### Customer
+- 🔐 Secure registration & login with CSRF protection & rate limiting
+- 💰 Deposit, withdraw, and transfer money between accounts
+- 📋 Transaction history with **running balance** and type badges
+- 👤 Profile page — update name/email, change password
+- 🔑 Password reset via email token
+- 🆔 Unique account number (`BANK-XXXX-XXXX-XXXX`)
 
-## Installation
+### Admin
+- 📊 View all customers with **search** by name or email
+- ✏️ **Edit customer** details (name, email)
+- 🚫 **Disable/activate** customer accounts
+- 📄 View all transactions — **paginated**
 
-### Prerequisites
+### Security
+| Measure | Details |
+|---------|---------|
+| **CSRF Protection** | Token per session, validated on every POST, regenerated after use |
+| **XSS Prevention** | All output escaped via `htmlspecialchars()` helper |
+| **Rate Limiting** | 5 failed logins = 15 min lockout per email/IP |
+| **Session Hardening** | HttpOnly, SameSite=Strict, 30min timeout, periodic ID regeneration |
+| **SQL Injection** | 100% prepared statements |
+| **Password Hashing** | bcrypt via `password_hash()` |
+| **Password Policy** | 8+ chars, uppercase letter + number required |
+| **Error Handling** | Real errors logged, generic messages shown |
 
-- PHP 7.4 or higher
-- Composer
-- MySQL (if using database storage)
-- Web Server (Apache, Nginx, etc.)
+---
 
-### Steps
+## 🚀 Quick Start
 
-1. **Clone the repository**:
+### Using PHP Built-in Server (Local)
 
-   ```bash
-   git clone https://github.com/aarifhsn/laravel-assignment.git
-   cd laravel-assignment/bangubank
+```bash
+# 1. Clone and install dependencies
+composer install
 
-   ```
+# 2. Configure environment
+cp .env.example .env
+# Edit .env with your MySQL credentials
 
-2. **Install dependencies**:
+# 3. Seed demo data (optional but recommended)
+php seed.php
 
-   ```bash
-   composer install
-   ```
+# 4. Start the server
+php -S localhost:8000
 
-3. **Create Admin**
+# 5. Open http://localhost:8000
+```
 
-   ```bash
-   php create-admin.php
-   ```
+### Using Docker
 
-4. **Update storage**
+```bash
+docker compose up -d
+# Visit http://localhost:8080
+```
 
-   - Go to app/config/config.php to update the storage. Default is File
+### Demo Credentials
+
+After running `php seed.php`:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | Created via `php create-admin.php` | You set it |
+| Customer | alice@example.com | Password1 |
+| Customer | bob@example.com | Password1 |
+| Customer | carol@example.com | Password1 |
+| Customer | eve@example.com | Password1 |
+
+---
+
+## 🏗 Architecture
+
+```
+bangubank/
+├── index.php                 # Landing page
+├── login.php                 # Authentication
+├── register.php              # Self-registration
+├── forgot_password.php       # Password reset request
+├── reset_password.php        # Password reset confirmation
+├── logout.php                # Session termination
+├── create-admin.php          # CLI admin creation
+├── seed.php                  # Demo data seeder
+│
+├── admin/                    # Admin panel
+│   ├── customers.php         # Customer list + search
+│   ├── edit_customer.php     # Edit/disable customers
+│   ├── transactions.php      # All transactions (paginated)
+│   ├── customer_transactions.php  # Per-customer transactions
+│   └── add_customer.php      # Manual registration
+│
+├── customer/                 # Customer portal
+│   ├── dashboard.php         # Balance + transactions
+│   ├── deposit.php           # Deposit form
+│   ├── withdraw.php          # Withdrawal form
+│   ├── transfer.php          # Transfer form
+│   └── profile.php           # Edit profile + password
+│
+├── app/                      # Core application
+│   ├── bootstrap.php         # Session security + CSRF seed
+│   ├── helpers.php           # h(), he(), CSRF, flash messages
+│   ├── config/config.php     # DB connection, table creation
+│   ├── Models/               # Business logic
+│   │   ├── User.php
+│   │   ├── AdminUser.php
+│   │   ├── AccountManagement.php
+│   │   └── BalanceManager.php
+│   └── Views/                # Shared templates
+│       ├── admin_header.php / admin_footer.php
+│       ├── customer_header.php / customer_footer.php
+│       └── pagination.php
+│
+├── docker-compose.yml        # Docker setup
+└── composer.json             # Dependencies + scripts
+```
+
+### Data Flow
+
+```
+User → login.php → Session → customer/dashboard.php
+                                  ├── deposit.php   → AccountManagement::deposit()
+                                  ├── withdraw.php  → AccountManagement::withdraw()
+                                  └── transfer.php  → AccountManagement::transfer()
+                                                       └── BalanceManager::updateBalance()
+
+Admin → login.php → Admin session → admin/customers.php
+                                          ├── edit_customer.php
+                                          ├── transactions.php
+                                          └── customer_transactions.php
+```
+
+---
+
+## 🧪 Running Tests
+
+```bash
+composer test
+```
+
+---
+
+## 🐳 Docker
+
+```bash
+docker compose up -d
+```
+
+The app runs at `http://localhost:8080` with MySQL on port `3307`.
+
+---
+
+## 🛠 Tech Stack
+
+| Technology | Purpose |
+|------------|---------|
+| PHP 8.2+ | Backend logic |
+| MySQL 8.0 | Database |
+| Tailwind CSS | Styling (CDN) |
+| Alpine.js | UI interactivity (dropdowns) |
+| Composer | Dependency management |
+| Docker | Containerization |
+
+---
+
+## 📈 Status
+
+```
+Phase 0  ✅ Critical bugs & security fixes
+Phase 1  ✅ Security hardening
+Phase 2  ✅ Architecture & code quality
+Phase 3  ✅ Feature enhancements
+Phase 4  ✅ Portfolio polish
+```
+
+---
+
+## 📄 License
+
+MIT

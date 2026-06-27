@@ -1,0 +1,40 @@
+services:
+  app:
+    image: php:8.2-apache
+    container_name: bangubank-app
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/apache-config.conf:/etc/apache2/sites-available/000-default.conf
+    environment:
+      - DB_HOST=db
+      - DB_NAME=bangubank
+      - DB_USER=root
+      - DB_PASS=rootpass
+    depends_on:
+      db:
+        condition: service_healthy
+    working_dir: /var/www/html
+    command: >
+      bash -c "docker-php-ext-install pdo pdo_mysql &&
+               a2enmod rewrite &&
+               apache2-foreground"
+
+  db:
+    image: mysql:8.0
+    container_name: bangubank-db
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: bangubank
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:

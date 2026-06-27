@@ -1,0 +1,34 @@
+[
+    {
+        "id": 1,
+        "name": "Leila Valencia",
+        "email": "sufy@mailinator.com",
+        "password": "$2y$10$QPJnetjx90RaBbnwmVHS3.7UbzzN6mCJgOPheMK2vbb9xdtyeCDCu",
+        "role": "customer",
+        "balance": "2.00"
+    },
+    {
+        "id": 2,
+        "name": "arif marfi",
+        "email": "arif@gmail.com",
+        "password": "$2y$10$O2Vj\/2K8bUzHMZKK8kJ8auMVVaGULqTSG48y5pivbNIbeTsrW8NuC",
+        "role": "admin",
+        "balance": "0.00"
+    },
+    {
+        "id": 3,
+        "name": "Ivan Hooper",
+        "email": "bira@mailinator.com",
+        "password": "$2y$10$Ll1O\/piTiWdHrWKk1hxQJuBxH1SccX7VPgjPA289YiTDohjxM\/v1a",
+        "role": "customer",
+        "balance": "0.00"
+    },
+    {
+        "id": 4,
+        "name": "Md. Arif Hassan",
+        "email": "aarifhsn@gmail.com",
+        "password": "$2y$10$kvXtzZ\/1PZ58ic5\/XqOU2upC8SlNuRLYCuvEzrQo3.vlJjPSXuZCG",
+        "role": "customer",
+        "balance": 579
+    }
+]

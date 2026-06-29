@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/vendor/autoload.php';
 use Bangubank\Models\User;
+use Bangubank\Mail\Mailer;
 
 $config = require __DIR__ . '/app/config/config.php';
 $pdo = $config['pdo'];
@@ -21,12 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
       $token = $user->generateResetToken($email);
       if ($token) {
-        $resetLink = $_SERVER['REQUEST_SCHEME'] . '://' . $_SERVER['HTTP_HOST']
-                   . rtrim(dirname($_SERVER['PHP_SELF']), '/')
-                   . '/reset_password.php?token=' . urlencode($token);
-        // In development, show the link. In production, send via email.
-        $message = 'A password reset link has been generated. ';
-        $message .= '<a href="' . h($resetLink) . '" class="underline">Click here to reset</a> (dev mode).';
+        // Send password reset via Mailer (dev mode shows link on-screen)
+        $recipient = $user->getUserByEmail($email);
+        $name = $recipient ? $recipient['name'] : 'User';
+        $result = Mailer::sendPasswordReset($email, $token, $name);
+        if ($result['sent']) {
+          $message = 'A password reset link has been sent to your email.';
+        } else {
+          $message = 'A password reset link has been generated. ';
+          $message .= '<a href="' . h($result['link']) . '" class="underline">Click here to reset</a> (dev mode).';
+        }
       } else {
         // Don't reveal whether the email exists — security best practice
         $message = 'If that email is registered, a reset link has been generated.';

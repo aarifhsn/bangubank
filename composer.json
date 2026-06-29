@@ -15,10 +15,17 @@
   ],
   "require": {
     "php": ">=8.0",
-    "vlucas/phpdotenv": "^5.6"
+    "vlucas/phpdotenv": "^5.6",
+    "pragmarx/google2fa": "^9.0",
+    "bacon/bacon-qr-code": "^3.1",
+    "dompdf/dompdf": "^3.1",
+    "phpmailer/phpmailer": "^7.1",
+    "firebase/php-jwt": "^7.1"
   },
   "require-dev": {
-    "phpunit/phpunit": "^10.0"
+    "phpunit/phpunit": "^10.0",
+    "robmorgan/phinx": "^0.16.11",
+    "phpstan/phpstan": "^2.2"
   },
   "scripts": {
     "seed": "php seed.php",

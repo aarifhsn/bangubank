@@ -3,18 +3,23 @@
 require __DIR__ . '/../vendor/autoload.php';
 use Bangubank\Models\AdminUser;
 use Bangubank\Models\User;
+use Bangubank\Models\AuditLog;
 
 $config = require __DIR__ . '/../app/config/config.php';
 $pdo = $config['pdo'];
 require_once __DIR__ . '/../app/bootstrap.php';
 
 $user = new User($pdo);
+$auditLog = new AuditLog($pdo);
 $admin_user = new AdminUser($config['filePath'], $pdo, 'database');
 
 if (!$admin_user->adminLoggedIn()) {
   header('Location: ../login.php');
   exit;
 }
+
+// RBAC permission check
+require_permission($pdo, 'view_customers');
 
 // Search support
 $searchQuery = trim($_GET['search'] ?? '');
@@ -75,6 +80,8 @@ require __DIR__ . '/../app/Views/admin_header.php';
             if (!empty($customer_name)):
               $colors = ['bg-sky-500','bg-gray-500','bg-red-500','bg-green-500','bg-yellow-500',
                          'bg-blue-500','bg-indigo-500','bg-purple-500','bg-pink-500','bg-orange-500'];
+            $custBalance = $user->getTotalBalanceByUserId((int)$customer['id']);
+            $suspiciousCount = $auditLog->getSuspiciousActivityCount((int)$customer['id']);
           ?>
             <li class="relative flex justify-between px-4 py-5 gap-x-6 hover:bg-gray-50 sm:px-6 lg:px-8">
               <div class="flex gap-x-4">
@@ -95,6 +102,9 @@ require __DIR__ . '/../app/Views/admin_header.php';
                     <?php if ($customer_status !== 'active'): ?>
                       <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 ml-2"><?php he($customer_status); ?></span>
                     <?php endif; ?>
+                    <?php if ($suspiciousCount > 0): ?>
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 ml-2" title="Suspicious activity detected in last 24h">⚠️ <?php echo $suspiciousCount; ?> alert<?php echo $suspiciousCount > 1 ? 's' : ''; ?></span>
+                    <?php endif; ?>
                   </p>
                   <p class="flex mt-1 text-xs leading-5 text-gray-500">
                     <a href="./customer_transactions.php?email=<?php echo urlencode($customer_email); ?>"
@@ -102,7 +112,10 @@ require __DIR__ . '/../app/Views/admin_header.php';
                   </p>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-4">
+                <span class="text-sm font-medium <?php echo $custBalance < 0 ? 'text-red-600' : 'text-gray-900'; ?>">
+                  $<?php echo number_format($custBalance, 2); ?>
+                </span>
                 <a href="./edit_customer.php?id=<?php echo (int)$customer['id']; ?>"
                    class="text-xs font-medium text-sky-600 hover:text-sky-500">Edit</a>
               </div>

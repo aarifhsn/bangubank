@@ -4,7 +4,7 @@
  *
  * Variables expected before include:
  *   $pageTitle  - <title> content
- *   $activeNav  - 'dashboard' | 'deposit' | 'withdraw' | 'transfer'
+ *   $activeNav  - 'dashboard' | 'accounts' | 'deposit' | 'withdraw' | 'transfer'
  *   $user       - Bangubank\Models\User instance (for avatar/name/email)
  */
 
@@ -18,6 +18,7 @@ if (!function_exists('he')) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -43,6 +44,10 @@ if (!function_exists('he')) {
                    <?php echo ($activeNav ?? '') === 'dashboard' ? 'aria-current="page"' : ''; ?>>
                   Dashboard
                 </a>
+                <a href="./accounts.php"
+                   class="rounded-md py-2 px-3 text-sm font-medium <?php echo ($activeNav ?? '') === 'accounts' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
+                  Accounts
+                </a>
                 <a href="./deposit.php"
                    class="rounded-md py-2 px-3 text-sm font-medium <?php echo ($activeNav ?? '') === 'deposit' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
                   Deposit
@@ -54,6 +59,14 @@ if (!function_exists('he')) {
                 <a href="./transfer.php"
                    class="rounded-md py-2 px-3 text-sm font-medium <?php echo ($activeNav ?? '') === 'transfer' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
                   Transfer
+                </a>
+                <a href="./loans.php"
+                   class="rounded-md py-2 px-3 text-sm font-medium <?php echo ($activeNav ?? '') === 'loans' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
+                  Loans
+                </a>
+                <a href="./recurring.php"
+                   class="rounded-md py-2 px-3 text-sm font-medium <?php echo ($activeNav ?? '') === 'recurring' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
+                  Recurring
                 </a>
               </div>
             </div>
@@ -103,6 +116,10 @@ if (!function_exists('he')) {
              <?php echo ($activeNav ?? '') === 'dashboard' ? 'aria-current="page"' : ''; ?>>
             Dashboard
           </a>
+          <a href="./accounts.php"
+             class="block rounded-md py-2 px-3 text-base font-medium <?php echo ($activeNav ?? '') === 'accounts' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
+            Accounts
+          </a>
           <a href="./deposit.php"
              class="block rounded-md py-2 px-3 text-base font-medium <?php echo ($activeNav ?? '') === 'deposit' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
             Deposit
@@ -114,6 +131,14 @@ if (!function_exists('he')) {
           <a href="./transfer.php"
              class="block rounded-md py-2 px-3 text-base font-medium <?php echo ($activeNav ?? '') === 'transfer' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
             Transfer
+          </a>
+          <a href="./loans.php"
+             class="block rounded-md py-2 px-3 text-base font-medium <?php echo ($activeNav ?? '') === 'loans' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
+            Loans
+          </a>
+          <a href="./recurring.php"
+             class="block rounded-md py-2 px-3 text-base font-medium <?php echo ($activeNav ?? '') === 'recurring' ? 'bg-emerald-700 text-white' : 'text-white hover:bg-emerald-500 hover:bg-opacity-75'; ?>">
+            Recurring
           </a>
         </div>
         <div class="border-t border-emerald-700 pb-3 pt-4">

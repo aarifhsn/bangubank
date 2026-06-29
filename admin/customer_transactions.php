@@ -20,6 +20,9 @@ if (!$admin_user->adminLoggedIn()) {
   exit;
 }
 
+// RBAC permission check
+require_permission($pdo, 'view_transactions');
+
 $filteredEmail = isset($_GET['email']) ? $_GET['email'] : null;
 $customer = $filteredEmail ? $user->getUserByEmail($filteredEmail) : null;
 $customer_name = '';

@@ -17,6 +17,8 @@ if (!$user->isLoggedIn()) {
 }
 
 $loggedInUser = $user->getLoggedInUser();
+$accounts = $user->getAccounts();
+
 $successMsg = '';
 $errorMsg = '';
 
@@ -72,15 +74,18 @@ require __DIR__ . '/../app/Views/customer_header.php';
       <h3 class="text-lg font-semibold leading-6 text-gray-800">Account Information</h3>
       <dl class="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
         <div>
-          <dt class="text-sm font-medium text-gray-500">Account Number</dt>
-          <dd class="mt-1 text-sm text-gray-900"><?php he($loggedInUser['account_number'] ?? '—'); ?></dd>
-        </div>
-        <div>
           <dt class="text-sm font-medium text-gray-500">Member Since</dt>
-          <dd class="mt-1 text-sm text-gray-900"><?php he($loggedInUser['id'] ? 'Registered' : '—'); ?></dd>
+          <dd class="mt-1 text-sm text-gray-900"><?php
+            if (!empty($loggedInUser['created_at'])) {
+                $d = DateTime::createFromFormat('Y-m-d H:i:s', $loggedInUser['created_at']);
+                he($d ? $d->format('M d, Y') : $loggedInUser['created_at']);
+            } else {
+                echo '—';
+            }
+          ?></dd>
         </div>
         <div>
-          <dt class="text-sm font-medium text-gray-500">Account Status</dt>
+          <dt class="text-sm font-medium text-gray-500">Status</dt>
           <dd class="mt-1 text-sm">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium <?php echo ($loggedInUser['status'] ?? 'active') === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
               <?php he(ucfirst($loggedInUser['status'] ?? 'active')); ?>
@@ -88,6 +93,45 @@ require __DIR__ . '/../app/Views/customer_header.php';
           </dd>
         </div>
       </dl>
+
+      <!-- Accounts Table -->
+      <?php if (!empty($accounts)): ?>
+      <div class="mt-4">
+        <h4 class="text-sm font-medium text-gray-500 mb-2">Your Accounts</h4>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Account Number</th>
+                <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Balance</th>
+                <th class="px-4 py-2 text-center text-xs font-medium text-gray-500 uppercase">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              <?php foreach ($accounts as $acc): ?>
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-2 text-sm font-medium text-gray-900">
+                    <?php
+                    $icons = ['checking' => '🏦', 'savings' => '💰', 'credit' => '💳'];
+                    $labels = ['checking' => 'Checking', 'savings' => 'Savings', 'credit' => 'Credit'];
+                    echo ($icons[$acc['type']] ?? '🏦') . ' ' . ($labels[$acc['type']] ?? ucfirst($acc['type']));
+                    ?>
+                  </td>
+                  <td class="px-4 py-2 text-sm text-gray-700 font-mono"><?php echo htmlspecialchars($acc['account_number'] ?? '—'); ?></td>
+                  <td class="px-4 py-2 text-sm text-gray-900 text-right font-medium">$<?php echo number_format((float)$acc['balance'], 2); ?></td>
+                  <td class="px-4 py-2 text-center">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium <?php echo ($acc['status'] ?? 'active') === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
+                      <?php he(ucfirst($acc['status'] ?? 'active')); ?>
+                    </span>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <?php endif; ?>
     </div>
 
     <!-- Update Profile Form -->
@@ -114,7 +158,7 @@ require __DIR__ . '/../app/Views/customer_header.php';
     </div>
 
     <!-- Change Password Form -->
-    <div>
+    <div class="mb-6 pb-6 border-b border-gray-200">
       <h3 class="text-lg font-semibold leading-6 text-gray-800">Change Password</h3>
       <form action="<?php echo h($_SERVER['PHP_SELF']); ?>" method="POST" class="mt-4 max-w-md space-y-4">
         <?php csrf_field(); ?>
@@ -135,6 +179,31 @@ require __DIR__ . '/../app/Views/customer_header.php';
           Change Password
         </button>
       </form>
+    </div>
+
+    <!-- Two-Factor Authentication -->
+    <div>
+      <h3 class="text-lg font-semibold leading-6 text-gray-800">Two-Factor Authentication</h3>
+      <?php
+        $twoFaEnabled = $user->isTwoFactorEnabled($loggedInUser['id']);
+      ?>
+      <div class="mt-3 flex items-center justify-between p-4 rounded-lg border border-gray-200">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl"><?php echo $twoFaEnabled ? '🛡️' : '🔓'; ?></span>
+          <div>
+            <p class="text-sm font-medium text-gray-900">
+              <?php echo $twoFaEnabled ? 'Enabled' : 'Disabled'; ?>
+            </p>
+            <p class="text-xs text-gray-500">
+              <?php echo $twoFaEnabled ? 'Your account is protected with an authenticator app.' : 'Add an extra layer of security to your account.'; ?>
+            </p>
+          </div>
+        </div>
+        <a href="./two_factor.php"
+           class="rounded-md <?php echo $twoFaEnabled ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-600 text-white hover:bg-emerald-500'; ?> px-4 py-2 text-sm font-semibold shadow-sm transition-colors">
+          <?php echo $twoFaEnabled ? 'Manage' : 'Enable'; ?>
+        </a>
+      </div>
     </div>
   </div>
 </div>

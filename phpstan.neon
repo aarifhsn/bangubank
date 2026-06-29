@@ -1,0 +1,8 @@
+parameters:
+    level: 5
+    paths:
+        - app
+    ignoreErrors:
+        - '#PHPDoc tag @var#'
+    scanFiles:
+        - app/helpers.php

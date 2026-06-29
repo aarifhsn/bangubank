@@ -1,55 +1,47 @@
 <?php
 
-require_once __DIR__ . '/vendor/autoload.php';
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
 
+require_once __DIR__ . '/vendor/autoload.php';
 use Bangubank\Models\User;
 
-// load configuration
 $config = require __DIR__ . '/app/config/config.php';
-
-// Bootstrap session (security cookies, timeout, CSRF token)
+$pdo = $config['pdo'];
 require_once __DIR__ . '/app/bootstrap.php';
 
-// Initialize User and AdminUser objects
-$user = new User($config['pdo']);
-
+$user = new User($pdo);
+$message = '';
 $error = [];
-$name = $email = $password = '';
-
-function sanitize($data)
-{
-  return htmlspecialchars(stripslashes(trim($data)));
-}
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-  // CSRF check
-  if (!csrf_validate()) {
-    $error['general'] = 'Invalid form token. Please try again.';
+  if (!csrf_validate($csrfErr)) {
+    $error['csrf'] = $csrfErr;
   } else {
+    $email = trim($_POST['email'] ?? '');
+    $name = trim($_POST['name'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+
     // Name Validation
-    if (empty($_POST['name'])) {
+    if (empty($name)) {
       $error['name'] = "Enter your name";
-    } else {
-      $name = sanitize($_POST['name']);
     }
+
     // Email Validation
-    if (empty($_POST['email'])) {
+    if (empty($email)) {
       $error['email'] = "Enter your email";
-    } else {
-      $email = sanitize($_POST['email']);
-      if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error['email'] = "Enter a valid email";
-      }
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+      $error['email'] = "Enter a valid email";
     }
-    // FIX 1.4: Password Validation — stronger policy
-    if (empty($_POST['password'])) {
+
+    // Password Validation
+    if (empty($password)) {
       $error['password'] = "Enter your password";
     } else {
-      $passwordErrors = $user->validatePasswordStrength($_POST['password']);
+      $passwordErrors = $user->validatePasswordStrength($password);
       if (!empty($passwordErrors)) {
         $error['password'] = implode('; ', $passwordErrors);
-      } else {
-        $password = trim($_POST['password']);
       }
     }
 
@@ -58,7 +50,35 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $error['email'] = "Email already exists. Please sign in.";
       } else {
         if ($user->register($name, $email, $password)) {
-          $message = "Account created successfully. Please sign in.";
+          // Registration successful — fetch the new user record
+          $registeredUser = new User($pdo);
+          $userRecord = $registeredUser->getUserByEmail($email);
+          if ($userRecord) {
+            $userId = $userRecord['id'];
+            $appEnv = $_ENV['APP_ENV'] ?? 'development';
+
+            // ──────────────────────────────────────────────────────────
+            // Email verification (enabled in production, skipped in dev)
+            // When you want to enable verification, remove the `if` block
+            // below so it always sends the verification email.
+            // ──────────────────────────────────────────────────────────
+            if ($appEnv === 'production') {
+              // Generate verification token and send email
+              $token = $user->generateVerificationToken($userId);
+              $mailResult = \Bangubank\Mail\Mailer::sendVerification($email, $token, $name);
+
+              if ($mailResult['sent']) {
+                $message = "Account created successfully! A verification email has been sent to {$email}.";
+              } else {
+                $message = "Account created successfully! <a href='" . htmlspecialchars($mailResult['link'], ENT_QUOTES) . "' class='underline'>Click here to verify your email</a> (dev mode).";
+              }
+            } else {
+              // Dev mode: auto-verify so no verification step is needed
+              $user->markEmailVerified($userId);
+              $message = "Account created successfully! You can now sign in.";
+            }
+          }
+
           $encodedMessage = urlencode($message);
           header("Location: login.php?message=$encodedMessage");
           exit();
@@ -70,7 +90,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   }
 }
 ?>
-
 <!DOCTYPE html>
 <html class="h-full bg-white" lang="en">
 
@@ -111,23 +130,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
           <div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">
             <ul>
               <?php foreach ($error as $err): ?>
-                <li><?php he($err); ?></li>
+                <li><?= he($err) ?></li>
               <?php endforeach; ?>
             </ul>
           </div>
         <?php endif; ?>
         <?php if (isset($auth_error) && !empty($auth_error)): ?>
           <div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">
-            <?php he($auth_error); ?>
+            <?= he($auth_error) ?>
           </div>
         <?php endif; ?>
         <?php if (isset($message) && !empty($message)): ?>
           <div class="p-4 mb-4 text-sm text-green-700 bg-green-100 rounded-lg" role="alert">
-            <?php he($message); ?>
+            <?= he($message) ?>
           </div>
         <?php endif; ?>
-        <form class="space-y-6" action="<?php echo h($_SERVER['PHP_SELF']); ?>" method="POST">
-          <?php csrf_field(); ?>
+        <form class="space-y-6" action="<?= h($_SERVER['PHP_SELF']) ?>" method="POST">
+          <?= csrf_field() ?>
           <div>
             <label for="name" class="block text-sm font-medium leading-6 text-gray-900">Name</label>
             <div class="mt-2">
@@ -136,7 +155,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             </div>
             <?php if (isset($error['name'])): ?>
               <p class="text-red-500 text-sm mt-1">
-                <?php he($error['name']); ?>
+                <?= he($error['name']) ?>
               </p>
             <?php endif; ?>
           </div>
@@ -149,7 +168,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             </div>
             <?php if (isset($error['email'])): ?>
               <p class="text-red-500 text-sm mt-1">
-                <?php he($error['email']); ?>
+                <?= he($error['email']) ?>
               </p>
             <?php endif; ?>
           </div>
@@ -161,10 +180,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 minlength="8"
                 class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-emerald-600 sm:text-sm sm:leading-6 p-2" />
             </div>
-            <p class="text-xs text-gray-400 mt-1">Must be at least 8 characters, include an uppercase letter and a number.</p>
+            <p class="text-xs text-gray-400 mt-1">Must be at least 8 characters, include an uppercase letter and a
+              number.</p>
             <?php if (isset($error['password'])): ?>
               <p class="text-red-500 text-sm mt-1">
-                <?php he($error['password']); ?>
+                <?= he($error['password']) ?>
               </p>
             <?php endif; ?>
           </div>

@@ -1,0 +1,396 @@
+openapi: "3.0.3"
+info:
+  title: BanguBank API
+  description: |
+    A RESTful banking API with JWT authentication.
+    Supports account management, deposits, withdrawals, transfers, and loan applications.
+  version: "1.0.0"
+  contact:
+    name: Arif Hassan
+    email: aarifhsn@gmail.com
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://bangubank.example.com
+    description: Production
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from `/api/v1/auth/login`.
+        Use format: `Authorization: Bearer <token>`
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          type: string
+          enum: [customer, admin, teller, auditor]
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT token for API auth
+        user:
+          $ref: '#/components/schemas/User'
+        verification_link:
+          type: string
+          nullable: true
+          description: Email verification link (dev mode only)
+
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        type:
+          type: string
+          enum: [checking, savings]
+        balance:
+          type: number
+          format: float
+        account_number:
+          type: string
+        interest_rate:
+          type: number
+          format: float
+        overdraft_limit:
+          type: number
+          format: float
+        minimum_balance:
+          type: number
+          format: float
+        status:
+          type: string
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        account_id:
+          type: integer
+          nullable: true
+        type:
+          type: string
+          enum: [deposit, withdraw, transfer]
+        sender_email:
+          type: string
+        receiver_name:
+          type: string
+        receiver_email:
+          type: string
+        amount:
+          type: number
+          format: float
+        date:
+          type: string
+          format: date-time
+        category_name:
+          type: string
+          nullable: true
+
+    Loan:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        amount:
+          type: number
+        interest_rate:
+          type: number
+        term_months:
+          type: integer
+        status:
+          type: string
+          enum: [pending, active, rejected, paid_off]
+        outstanding_balance:
+          type: number
+        purpose:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in and receive a JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/AuthResponse'
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Create a new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        "201":
+          description: Account created
+        "409":
+          description: Email already exists
+
+  /api/v1/accounts:
+    get:
+      tags: [Accounts]
+      summary: List user's accounts
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: List of accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+
+  /api/v1/accounts/{id}:
+    get:
+      tags: [Accounts]
+      summary: Get account by ID
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Account details
+        "404":
+          description: Account not found
+
+  /api/v1/transactions:
+    get:
+      tags: [Transactions]
+      summary: List transactions with filters
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 25
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: account_id
+          in: query
+          schema:
+            type: integer
+        - name: category_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Paginated transactions
+
+  /api/v1/transactions/deposit:
+    post:
+      tags: [Transactions]
+      summary: Deposit funds
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: number
+                  exclusiveMinimum: 0
+      responses:
+        "201":
+          description: Deposit successful
+
+  /api/v1/transactions/withdraw:
+    post:
+      tags: [Transactions]
+      summary: Withdraw funds
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: number
+                  exclusiveMinimum: 0
+      responses:
+        "201":
+          description: Withdrawal successful
+        "400":
+          description: Insufficient funds
+
+  /api/v1/transactions/transfer:
+    post:
+      tags: [Transactions]
+      summary: Transfer funds to another user
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, receiver_email, receiver_name]
+              properties:
+                amount:
+                  type: number
+                  exclusiveMinimum: 0
+                receiver_email:
+                  type: string
+                  format: email
+                receiver_name:
+                  type: string
+      responses:
+        "201":
+          description: Transfer successful
+        "400":
+          description: Transfer failed
+
+  /api/v1/loans:
+    get:
+      tags: [Loans]
+      summary: List user's loans
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, active, paid_off]
+      responses:
+        "200":
+          description: List of loans
+
+  /api/v1/loans/apply:
+    post:
+      tags: [Loans]
+      summary: Apply for a loan
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, interest_rate, term_months]
+              properties:
+                amount:
+                  type: number
+                  description: Loan amount (1–100,000)
+                interest_rate:
+                  type: number
+                  description: Annual interest rate (0.1%–50%)
+                term_months:
+                  type: integer
+                  description: Loan term in months (1–60)
+                purpose:
+                  type: string
+      responses:
+        "201":
+          description: Loan application submitted

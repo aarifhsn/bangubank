@@ -4,11 +4,18 @@
  * BanguBank Session Bootstrap
  *
  * Centralizes session configuration, timeout checks,
- * and CSRF token initialization.
+ * CSRF token initialization, and security headers.
  *
  * IMPORTANT: Include this AFTER loading config, but BEFORE any output.
  * Usage: require __DIR__ . '/bootstrap.php';
  */
+
+// --- 7.6: Security Headers ---
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('X-XSS-Protection: 1; mode=block');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;");
 
 // --- 1.3: Session cookie hardening ---
 // Set HttpOnly, SameSite=Strict before session starts

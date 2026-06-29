@@ -19,6 +19,7 @@ if (!function_exists('he')) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -39,14 +40,36 @@ if (!function_exists('he')) {
           <div class="flex items-center px-2 lg:px-0">
             <div class="hidden sm:block">
               <div class="flex space-x-4">
+                <?php if (user_can($pdo, 'view_customers')): ?>
                 <a href="./customers.php"
                    class="px-3 py-2 text-sm font-medium rounded-md <?php echo ($activeNav ?? '') === 'customers' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
                   Customers
                 </a>
+                <?php endif; ?>
+                <?php if (user_can($pdo, 'view_transactions')): ?>
                 <a href="./transactions.php"
                    class="px-3 py-2 text-sm font-medium rounded-md <?php echo ($activeNav ?? '') === 'transactions' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
                   Transactions
                 </a>
+                <?php endif; ?>
+                <?php if (user_can($pdo, 'view_loans')): ?>
+                <a href="./loans.php"
+                   class="px-3 py-2 text-sm font-medium rounded-md <?php echo ($activeNav ?? '') === 'loans' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
+                  Loans
+                </a>
+                <?php endif; ?>
+                <?php if (user_can($pdo, 'view_audit_log')): ?>
+                <a href="./audit_log.php"
+                   class="px-3 py-2 text-sm font-medium rounded-md <?php echo ($activeNav ?? '') === 'audit_log' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
+                  Audit Log
+                </a>
+                <?php endif; ?>
+                <?php if (user_can($pdo, 'view_analytics')): ?>
+                <a href="./analytics.php"
+                   class="px-3 py-2 text-sm font-medium rounded-md <?php echo ($activeNav ?? '') === 'analytics' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
+                  Analytics
+                </a>
+                <?php endif; ?>
               </div>
             </div>
           </div>
@@ -90,14 +113,36 @@ if (!function_exists('he')) {
       <!-- Mobile menu -->
       <div x-show="mobileMenuOpen" class="sm:hidden" id="mobile-menu">
         <div class="pt-2 pb-3 space-y-1">
+          <?php if (user_can($pdo, 'view_customers')): ?>
           <a href="./customers.php"
              class="block px-3 py-2 text-base font-medium rounded-md <?php echo ($activeNav ?? '') === 'customers' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
             Customers
           </a>
+          <?php endif; ?>
+          <?php if (user_can($pdo, 'view_transactions')): ?>
           <a href="./transactions.php"
              class="block px-3 py-2 text-base font-medium rounded-md <?php echo ($activeNav ?? '') === 'transactions' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
             Transactions
           </a>
+          <?php endif; ?>
+          <?php if (user_can($pdo, 'view_loans')): ?>
+          <a href="./loans.php"
+             class="block px-3 py-2 text-base font-medium rounded-md <?php echo ($activeNav ?? '') === 'loans' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
+            Loans
+          </a>
+          <?php endif; ?>
+          <?php if (user_can($pdo, 'view_audit_log')): ?>
+          <a href="./audit_log.php"
+             class="block px-3 py-2 text-base font-medium rounded-md <?php echo ($activeNav ?? '') === 'audit_log' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
+            Audit Log
+          </a>
+          <?php endif; ?>
+          <?php if (user_can($pdo, 'view_analytics')): ?>
+          <a href="./analytics.php"
+             class="block px-3 py-2 text-base font-medium rounded-md <?php echo ($activeNav ?? '') === 'analytics' ? 'bg-sky-700 text-white' : 'text-white hover:bg-sky-500 hover:bg-opacity-75'; ?>">
+            Analytics
+          </a>
+          <?php endif; ?>
         </div>
         <div class="pt-4 pb-3 border-t border-sky-700">
           <div class="flex items-center px-5">

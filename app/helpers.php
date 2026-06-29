@@ -107,3 +107,74 @@ if (!function_exists('flash_has')) {
         return isset($_SESSION['_flash'][$key]);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 7.5: RBAC helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Require that the currently logged-in user has the given permission.
+ * Redirects to an "unauthorized" notice or login if not permitted.
+ *
+ * Usage:  require_permission($pdo, 'view_customers');
+ */
+if (!function_exists('require_permission')) {
+    function require_permission(PDO $pdo, string $permission): void
+    {
+        // Must be logged in at all
+        if (!isset($_SESSION['email'])) {
+            header('Location: ../login.php');
+            exit;
+        }
+
+        $role = new \Bangubank\Models\Role($pdo);
+        if (!$role->currentUserHasPermission($permission)) {
+            // Show a clean 403 unauthorized page
+            http_response_code(403);
+            echo <<<HTML
+            <!DOCTYPE html>
+            <html lang="en">
+            <head><meta charset="UTF-8"><title>Access Denied</title>
+            <script src="https://cdn.tailwindcss.com"></script>
+            <style>* { font-family: 'Inter', system-ui, sans-serif; }</style>
+            </head>
+            <body class="h-full bg-slate-100">
+              <div class="flex flex-col items-center justify-center min-h-screen">
+                <h1 class="text-6xl font-bold text-red-600">403</h1>
+                <p class="mt-4 text-xl text-gray-700">You do not have permission to access this page.</p>
+                <p class="mt-2 text-gray-500">Contact an administrator if you believe this is an error.</p>
+                <a href="../logout.php" class="mt-6 text-emerald-600 hover:underline">Log out</a>
+              </div>
+            </body>
+            </html>
+            HTML;
+            exit;
+        }
+    }
+}
+
+/**
+ * Get the Role model instance for the current user's permissions.
+ * Useful for permission-aware template rendering (e.g., conditionally showing nav items).
+ */
+if (!function_exists('get_role_model')) {
+    function get_role_model(PDO $pdo): \Bangubank\Models\Role
+    {
+        static $role = null;
+        if ($role === null) {
+            $role = new \Bangubank\Models\Role($pdo);
+        }
+        return $role;
+    }
+}
+
+/**
+ * Check if the current user has a permission — shorthand for use in templates.
+ */
+if (!function_exists('user_can')) {
+    function user_can(PDO $pdo, string $permission): bool
+    {
+        $role = get_role_model($pdo);
+        return $role->currentUserHasPermission($permission);
+    }
+}

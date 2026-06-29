@@ -10,7 +10,7 @@ class AdminUser
     private $pdo;
     private $storageMethod;
 
-    public function __construct($filePath, PDO $pdo = null, $storageMethod = 'file')
+    public function __construct($filePath, ?PDO $pdo = null, $storageMethod = 'file')
     {
         $this->filePath = $filePath;
         $this->pdo = $pdo;
@@ -74,10 +74,10 @@ class AdminUser
                 return false;
             }
         } else if ($this->storageMethod === 'database') {
-            $stmt = $this->pdo->prepare("INSERT INTO users (name, email, password, role, balance) VALUES (:name, :email, :password, :role, :balance)");
+            $stmt = $this->pdo->prepare("INSERT INTO users (name, email, password, role) VALUES (:name, :email, :password, :role)");
 
             $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-            if ($stmt->execute(['name' => $name, 'email' => $email, 'password' => $hashedPassword, 'role' => 'admin', 'balance' => 0.00])) {
+            if ($stmt->execute(['name' => $name, 'email' => $email, 'password' => $hashedPassword, 'role' => 'admin'])) {
                 echo "Admin user created successfully.\n";
                 return true;
             } else {

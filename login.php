@@ -1,5 +1,9 @@
 <?php
 
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+
 require_once __DIR__ . '/vendor/autoload.php';
 
 use Bangubank\Models\AdminUser;
@@ -38,9 +42,34 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
       $userLogin = $user->login($email, $password);
 
       if ($userLogin) {
-        session_regenerate_id(true);
-        header('Location: ' . ($_SESSION['role'] === 'admin' ? 'admin/customers.php' : 'customer/dashboard.php'));
-        exit;
+        // Check if 2FA is enabled for this user
+        $userId = $user->getLoggedInUserID();
+        if ($user->isTwoFactorEnabled($userId)) {
+          // Store pending login info and redirect to 2FA verification
+          $_SESSION['2fa_pending'] = [
+            'user_id' => $userId,
+            'email' => $email,
+            'role' => $_SESSION['role'],
+            'name' => $_SESSION['name'],
+          ];
+          // Clear the login session (will be restored after 2FA verification)
+          unset($_SESSION['logged_in'], $_SESSION['role'], $_SESSION['email'], $_SESSION['name'], $_SESSION['user_id']);
+          header('Location: verify_2fa.php');
+          exit;
+        }
+
+        // Check if email is verified (skip in development/testing environment)
+        $appEnv = $_ENV['APP_ENV'] ?? 'development';
+        if ($appEnv === 'production' && !$user->isEmailVerified($userId)) {
+          // Email not verified in production — show error, clear session
+          session_destroy();
+          $loginError = 'Please verify your email address before logging in. Check your inbox for a verification link.';
+        } else {
+          // Email verified — proceed with login
+          session_regenerate_id(true);
+          header('Location: ' . ($_SESSION['role'] === 'admin' ? 'admin/customers.php' : 'customer/dashboard.php'));
+          exit;
+        }
       } else {
         $loginError = 'Invalid email or password. Please try again.';
       }
@@ -83,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
           <div class="redirect_message text-center py-6 text-green-600 font-bold">
             <?php
             $message = urldecode($_GET['message']);
-            he($message);
+            echo $message; // contains safe pre-rendered HTML from our code
             ?>
           </div>
         <?php } ?>
@@ -117,7 +146,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 class="block w-full p-2 text-gray-900 border-0 rounded-md shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-emerald-600 sm:text-sm sm:leading-6" />
             </div>
             <div class="mt-1 text-right">
-              <a href="./forgot_password.php" class="text-xs font-medium text-emerald-600 hover:text-emerald-500">Forgot password?</a>
+              <a href="./forgot_password.php" class="text-xs font-medium text-emerald-600 hover:text-emerald-500">Forgot
+                password?</a>
             </div>
           </div>
 

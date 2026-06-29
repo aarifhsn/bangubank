@@ -17,3 +17,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# PHPUnit cache
+.phpunit.result.cache

@@ -20,6 +20,9 @@ if (!$admin_user->adminLoggedIn()) {
   exit;
 }
 
+// RBAC permission check
+require_permission($pdo, 'view_transactions');
+
 $page = max(1, (int)($_GET['page'] ?? 1));
 $result = $accountManagement->getTransactions($page, 25);
 $transactions = $result['transactions'];

@@ -20,6 +20,9 @@ if (!$admin_user->adminLoggedIn()) {
   exit;
 }
 
+// RBAC permission check
+require_permission($pdo, 'add_customers');
+
 $error = [];
 $fname = $lname = $email = $password = '';
 

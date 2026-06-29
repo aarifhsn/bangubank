@@ -18,6 +18,9 @@ if (!$user->isLoggedIn()) {
   exit;
 }
 
+// Get accounts for the selector
+$accounts = $user->getAccounts();
+$typeLabels = ['checking' => 'Checking', 'savings' => 'Savings', 'credit' => 'Credit'];
 $message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -25,11 +28,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $message = $csrfErr;
   } else {
     $amount = $_POST['amount'];
+    $accountId = (int)($_POST['account_id'] ?? 0) ?: null;
 
-    if (is_numeric($amount) && $amount > 0) {
+    // Validate account belongs to user
+    if ($accountId) {
+      $selectedAccount = $user->getAccountById($accountId);
+      if (!$selectedAccount) {
+        $message = "Invalid account selected.";
+      }
+    }
+
+    if (!$message && is_numeric($amount) && $amount > 0) {
       $amount = (float) $amount;
 
-      if ($accountManagement->deposit($user->getName(), $user->getEmail(), $amount)) {
+      if ($accountManagement->deposit($user->getName(), $user->getEmail(), $amount, $accountId)) {
         $newBalance = $balanceManager->getBalance();
         flash_set('receipt', "Deposit of \$$amount was successful. New balance: \$$newBalance.");
         header('Location: ./dashboard.php');
@@ -64,6 +76,23 @@ require __DIR__ . '/../app/Views/customer_header.php';
       <div class="mt-4 text-sm text-gray-500">
         <form action="<?php echo h($_SERVER['PHP_SELF']); ?>" method="POST">
           <?php csrf_field(); ?>
+          <?php if (count($accounts) > 1): ?>
+          <div class="mb-4">
+            <label for="account_id" class="block text-sm font-medium text-gray-700 mb-1">Deposit to</label>
+            <select name="account_id" id="account_id"
+              class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+              <?php foreach ($accounts as $acc): ?>
+                <?php $label = ($typeLabels[$acc['type']] ?? ucfirst($acc['type'])); ?>
+                <option value="<?php echo $acc['id']; ?>">
+                  <?php echo $label; ?> — ••••<?php echo htmlspecialchars(substr($acc['account_number'], -4)); ?>
+                  ($<?php echo number_format((float)$acc['balance'], 2); ?>)
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <?php else: ?>
+            <input type="hidden" name="account_id" value="<?php echo $accounts[0]['id'] ?? ''; ?>" />
+          <?php endif; ?>
           <div class="relative mt-2 rounded-md">
             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-0">
               <span class="text-gray-400 sm:text-4xl">$</span>

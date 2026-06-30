@@ -175,3 +175,4 @@ if (!function_exists('he')) {
   </div>
   <main class="-mt-32">
     <div class="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+      <?php require __DIR__ . '/flash_messages.php'; ?>

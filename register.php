@@ -1,9 +1,5 @@
 <?php
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-
 require_once __DIR__ . '/vendor/autoload.php';
 use Bangubank\Models\User;
 
@@ -125,24 +121,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <div class="mt-10 sm:mx-auto sm:w-full sm:max-w-[480px]">
       <div class="px-6 py-12 bg-white shadow sm:rounded-lg sm:px-12">
+        <?php require __DIR__ . '/app/Views/flash_messages.php'; ?>
         <?php
         if (!empty($error)): ?>
           <div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">
             <ul>
               <?php foreach ($error as $err): ?>
-                <li><?= he($err) ?></li>
+                <li><?php he($err); ?></li>
               <?php endforeach; ?>
             </ul>
           </div>
         <?php endif; ?>
         <?php if (isset($auth_error) && !empty($auth_error)): ?>
           <div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">
-            <?= he($auth_error) ?>
+            <?php he($auth_error); ?>
           </div>
         <?php endif; ?>
         <?php if (isset($message) && !empty($message)): ?>
           <div class="p-4 mb-4 text-sm text-green-700 bg-green-100 rounded-lg" role="alert">
-            <?= he($message) ?>
+            <?php he($message); ?>
           </div>
         <?php endif; ?>
         <form class="space-y-6" action="<?= h($_SERVER['PHP_SELF']) ?>" method="POST">
@@ -155,7 +152,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             </div>
             <?php if (isset($error['name'])): ?>
               <p class="text-red-500 text-sm mt-1">
-                <?= he($error['name']) ?>
+                <?php he($error['name']); ?>
               </p>
             <?php endif; ?>
           </div>
@@ -168,7 +165,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             </div>
             <?php if (isset($error['email'])): ?>
               <p class="text-red-500 text-sm mt-1">
-                <?= he($error['email']) ?>
+                <?php he($error['email']); ?>
               </p>
             <?php endif; ?>
           </div>
@@ -184,7 +181,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
               number.</p>
             <?php if (isset($error['password'])): ?>
               <p class="text-red-500 text-sm mt-1">
-                <?= he($error['password']) ?>
+                <?php he($error['password']); ?>
               </p>
             <?php endif; ?>
           </div>
@@ -204,6 +201,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       </p>
     </div>
   </div>
+  <?php require __DIR__ . '/app/Views/dev_error_bar.php'; ?>
 </body>
 
 </html>

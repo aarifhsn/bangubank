@@ -7,5 +7,6 @@
     </div>
   </main>
 </div>
+<?php require __DIR__ . '/dev_error_bar.php'; ?>
 </body>
 </html>

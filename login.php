@@ -1,9 +1,5 @@
 <?php
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-
 require_once __DIR__ . '/vendor/autoload.php';
 
 use Bangubank\Models\AdminUser;
@@ -116,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             ?>
           </div>
         <?php } ?>
+        <?php require __DIR__ . '/app/Views/flash_messages.php'; ?>
       </div>
       <h2 class="mt-6 text-2xl font-bold leading-9 tracking-tight text-center text-gray-900">
         Sign In To Your Account
@@ -166,6 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
       </p>
     </div>
   </div>
+  <?php require __DIR__ . '/app/Views/dev_error_bar.php'; ?>
 </body>
 
 </html>

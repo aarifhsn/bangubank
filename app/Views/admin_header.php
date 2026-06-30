@@ -183,3 +183,4 @@ if (!function_exists('he')) {
   </div>
   <main class="-mt-32">
     <div class="px-4 pb-12 mx-auto max-w-7xl sm:px-6 lg:px-8">
+      <?php require __DIR__ . '/flash_messages.php'; ?>

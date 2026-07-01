@@ -41,6 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $amount = (float) $amount;
         if ($accountManagement->transfer($receiver_name, $recipient_email, $amount)) {
           $newBalance = $balanceManager->getBalance();
+          $uid = $user->getLoggedInUserID();
+          if ($uid) { (new \Bangubank\Models\Notification($pdo))->create($uid, 'transfer', "Transfer of \${$amount} to {$recipient_email} was successful.", './dashboard.php'); }
           if ($isAjax) {
             header('Content-Type: application/json');
             echo json_encode([
@@ -76,6 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $amount = (float) $amount;
         if ($accountManagement->internalTransfer($fromAccountId, $toAccountId, $amount)) {
           $newBalance = $balanceManager->getBalance();
+          $uid = $user->getLoggedInUserID();
+          if ($uid) { (new \Bangubank\Models\Notification($pdo))->create($uid, 'transfer', "Internal transfer of \${$amount} was successful.", './dashboard.php'); }
           if ($isAjax) {
             header('Content-Type: application/json');
             echo json_encode([

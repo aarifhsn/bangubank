@@ -47,6 +47,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       if ($accountManagement->deposit($user->getName(), $user->getEmail(), $amount, $accountId)) {
         $newBalance = $balanceManager->getBalance();
         $newAccountBalance = $accountId ? $user->getAccountBalance($accountId) : null;
+        // Create notification
+        $userId = $user->getLoggedInUserID();
+        if ($userId) {
+          $notif = new \Bangubank\Models\Notification($pdo);
+          $notif->create($userId, 'deposit', "Deposit of \${$amount} was successful.", './dashboard.php');
+        }
         if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
           header('Content-Type: application/json');
           echo json_encode([

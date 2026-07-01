@@ -40,6 +40,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $amount = (float) $amount;
       if ($accountManagement->withdraw($user->getName(), $user->getEmail(), $amount, $accountId)) {
         $newBalance = $balanceManager->getBalance();
+        // Create notification
+        $uid = $user->getLoggedInUserID();
+        if ($uid) {
+          $notif = new \Bangubank\Models\Notification($pdo);
+          $notif->create($uid, 'withdraw', "Withdrawal of \${$amount} was successful.", './dashboard.php');
+        }
         if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
           header('Content-Type: application/json');
           echo json_encode([
